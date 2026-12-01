@@ -15,6 +15,21 @@
 <link rel="stylesheet" href="feedback-v41.css?v=43">
 <link rel="stylesheet" href="compact-v43.css?v=46">
 <link rel="stylesheet" href="nice-editorial.css?v=skin-v5">
+<style>
+.p2-page #chain.story-backbone::before{content:none!important}
+.p2-page #chain.story-backbone{padding:12px 16px;line-height:1.5}
+.story-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.story-lang{font:inherit;font-size:12px;color:inherit;border:1px solid currentColor;background:transparent;border-radius:6px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+.story-lang[aria-pressed=true]{background:#147d58;color:#fff;border-color:#147d58}
+.story-path{display:grid;gap:10px}
+.story-step{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr);gap:12px;align-items:center;position:relative}
+.story-node{min-height:32px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(20,125,88,.085);border-radius:6px;position:relative;box-sizing:border-box}
+.story-step:not(:last-child) .story-node::after{content:"↓";position:absolute;top:100%;height:10px;line-height:10px;font-size:10px;opacity:.55}
+.story-node strong{font-size:12px;letter-spacing:.02em;line-height:1.4}
+.story-detail{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font-size:13px}
+.story-zh{font-size:12px;opacity:.75;line-height:1.5}
+@media(max-width:480px){.story-step{grid-template-columns:minmax(86px,115px) minmax(0,1fr);gap:8px}.p2-page #chain.story-backbone{padding:10px}.story-detail{font-size:12px}.story-node strong{font-size:11px}}
+</style>
 </head>
 <body class="p2-page">
 <script>
@@ -196,13 +211,13 @@ try {
 <script src="quality-review-nov.js?v=qa-v40"></script>
 <script src="final-content-polish.js?v=43"></script>
 <script src="audio/audio-manifest.js?v=audio-doc-20261123-v1"></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=45-story"></script>
 <script src="recall-ui-v43.js?v=47"></script>
 <script src="quality-alignment-v44.js?v=semantic-v19-20261125"></script>
 <script src="final-answers-v2.js?v=answers-doc-20261123-v1"></script>
 <script src="sidebar-controls.js?v=shared-v30"></script>
 <script src="speech-player.js?v=45"></script>
 <script src="sticky-tabs-v43.js?v=46"></script>
-<script src="nice-editorial.js?v=skin-v4"></script>
+<script src="nice-editorial.js?v=skin-v5-story"></script>
 </body>
 </html>

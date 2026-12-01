@@ -320,7 +320,6 @@
   ];
   function refreshCover() {
     if (!body.classList.contains('nice-skin')) return;
-    updatePager();
     const selected=document.querySelector('#topics .topic.on b')?.textContent?.trim();
     const id=selected || (typeof selectedQ!=='undefined' ? selectedQ : '');
     if (!id) return;
@@ -350,45 +349,7 @@
   }
 
 
-  // Editorial mode has genuine question-by-question pagination.
-  // Classic mode retains the original group navigation unchanged.
-  const pagerPrev=document.getElementById('prevGroup');
-  const pagerNext=document.getElementById('nextGroup');
-  const pagerInfo=document.getElementById('groupProgress');
-  const questionOrder=typeof GROUPS!=='undefined'
-    ? GROUPS.flatMap(g=>g.topics.map(t=>({g,t})))
-        .sort((a,b)=>Number(a.t.q.slice(1))-Number(b.t.q.slice(1)))
-    : [];
-  function updatePager() {
-    if (!body.classList.contains('nice-skin')) return;
-    const q=document.querySelector('#topics .topic.on b')?.textContent?.trim() || (typeof selectedQ!=='undefined'?selectedQ:'');
-    const idx=questionOrder.findIndex(x=>x.t.q===q);
-    if(idx<0)return;
-    pagerPrev.disabled=idx===0;
-    pagerNext.disabled=idx===questionOrder.length-1;
-    pagerPrev.title=idx>0?'上一题：'+questionOrder[idx-1].t.zh:'已是第一题';
-    pagerNext.title=idx<questionOrder.length-1?'下一题：'+questionOrder[idx+1].t.zh:'已是最后一题';
-    pagerInfo.textContent=(idx+1)+' / '+questionOrder.length+' 题';
-  }
-  function handlePager(event,step) {
-    if (!body.classList.contains('nice-skin')) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const idx=questionOrder.findIndex(x=>x.t.q===selectedQ);
-    const target=questionOrder[idx+step];
-    if(!target)return;
-    const x=window.scrollX,y=window.scrollY;
-    selectedGroup=target.g.id;selectedQ=target.t.q;
-    document.getElementById('search').value='';
-    save();render();updatePager();
-    window.scrollTo(x,y);
-    requestAnimationFrame(()=>window.scrollTo(x,y));
-  }
-  if(pagerPrev&&pagerNext){
-    pagerPrev.addEventListener('click',e=>handlePager(e,-1),true);
-    pagerNext.addEventListener('click',e=>handlePager(e,1),true);
-  }
-
+  // Both skins share the story-group pager in app.js.
   const observedTitle = document.getElementById('title');
   const observedPrompt = document.getElementById('prompt');
   let updatePending=false;
