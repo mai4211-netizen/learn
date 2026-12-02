@@ -30,13 +30,26 @@
 .story-zh{font-size:12px;opacity:.75;line-height:1.5}
 @media(max-width:480px){.story-step{grid-template-columns:minmax(86px,115px) minmax(0,1fr);gap:8px}.p2-page #chain.story-backbone{padding:10px}.story-detail{font-size:12px}.story-node strong{font-size:11px}}
 </style>
+<style>
+@media(max-width:850px){
+  .p2-page .topic-wrap>#prompt,.p2-page .answer-box>#zhTranslation{display:none}
+  .p2-page .mobile-study-details{margin:8px 0 12px;border:1px solid #dce6df;border-radius:9px;overflow:hidden;background:transparent}
+  .p2-page .mobile-study-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.5}
+  .p2-page .mobile-study-details>summary::-webkit-details-marker{display:none}
+  .p2-page .mobile-study-details>summary::after{content:"+";font-size:16px;line-height:1;opacity:.7}
+  .p2-page .mobile-study-details[open]>summary::after{content:"−"}
+  .p2-page .mobile-study-details #prompt,.p2-page .mobile-study-details #zhTranslation{margin:0;border-radius:0;border-left:0;border-top:1px solid #dce6df}
+  .p2-page.nice-skin .mobile-study-details{border-color:currentColor;border-radius:0}
+}
+</style>
 </head>
 <body class="p2-page">
 <script>
 /* Apply the remembered appearance before rendering to prevent a flash of old UI. */
 try {
   const requestedSkin = new URLSearchParams(location.search).get('skin');
-  if (requestedSkin === 'nice' || (requestedSkin !== 'classic' && localStorage.getItem('p2-2026q4-theme-skin') !== 'classic')) {
+  const mobileStudy = window.matchMedia('(max-width: 850px)').matches;
+  if (requestedSkin === 'nice' || (requestedSkin !== 'classic' && !mobileStudy && localStorage.getItem('p2-2026q4-theme-skin') !== 'classic')) {
     document.body.classList.add('nice-skin');
   }
 } catch (_) { /* Keep the classic skin when storage is unavailable. */ }
@@ -218,6 +231,6 @@ try {
 <script src="sidebar-controls.js?v=shared-v30"></script>
 <script src="speech-player.js?v=45"></script>
 <script src="sticky-tabs-v43.js?v=46"></script>
-<script src="nice-editorial.js?v=skin-v5-story"></script>
+<script src="nice-editorial.js?v=skin-v6-mobile"></script>
 </body>
 </html>

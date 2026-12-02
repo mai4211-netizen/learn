@@ -12,7 +12,12 @@
   const getSaved = () => { try { return localStorage.getItem(SKIN_KEY); } catch (_) { return null; } };
   const saveSkin = name => { try { localStorage.setItem(SKIN_KEY, name); } catch (_) {} };
   const urlSkin = new URLSearchParams(location.search).get('skin');
-  const initialSkin = urlSkin === 'nice' ? 'nice' : (urlSkin === 'classic' ? 'classic' : getSaved() === 'classic' ? 'classic' : 'nice');
+  const mobileStudy = window.matchMedia('(max-width: 850px)');
+  function resolveSkin(requested, saved, isMobile) {
+    if (requested === 'nice' || requested === 'classic') return requested;
+    return isMobile || saved === 'classic' ? 'classic' : 'nice';
+  }
+  const initialSkin = resolveSkin(urlSkin, getSaved(), mobileStudy.matches);
   const sessionSeed = (() => {
     try { const data = new Uint32Array(1); crypto.getRandomValues(data); return data[0]; }
     catch (_) { return (Math.random() * 4294967295) >>> 0; }
@@ -82,6 +87,7 @@
   const styleButton = document.getElementById('niceStyleButton');
   let details = null;
   let cueDetails = null;
+  let translationDetails = null;
   let lastTopic = '';
 
   function closeNav() {
@@ -121,21 +127,41 @@
     }
   }
 
-  function arrangeCueCard(active) {
+  function arrangeCueCard(isNice) {
     const prompt = document.getElementById('prompt');
     if (!prompt) return;
+    const active = isNice || mobileStudy.matches;
     if (active && !cueDetails) {
       cueDetails = document.createElement('details');
-      cueDetails.className = 'nice-cue-details';
-      cueDetails.open = false; // Hide the detailed cue-card instructions by default.
+      cueDetails.open = false;
       const summary = document.createElement('summary');
-      summary.textContent = '查看题目要求 / VIEW CUE CARD';
       prompt.before(cueDetails);
       cueDetails.append(summary, prompt);
     } else if (!active && cueDetails) {
       cueDetails.before(prompt);
       cueDetails.remove();
       cueDetails = null;
+    }
+    if (cueDetails) {
+      cueDetails.className = isNice ? 'nice-cue-details' : 'mobile-study-details';
+      cueDetails.querySelector('summary').textContent = isNice && !mobileStudy.matches ? '查看题目要求 / VIEW CUE CARD' : '题目详情 / Cue card';
+    }
+  }
+  function arrangeTranslation(){
+    const translation = document.getElementById('zhTranslation');
+    if (!translation) return;
+    if (mobileStudy.matches && !translationDetails) {
+      translationDetails = document.createElement('details');
+      translationDetails.className = 'mobile-study-details';
+      translationDetails.open = false;
+      const summary = document.createElement('summary');
+      summary.textContent = '中文翻译';
+      translation.before(translationDetails);
+      translationDetails.append(summary, translation);
+    } else if (!mobileStudy.matches && translationDetails) {
+      translationDetails.before(translation);
+      translationDetails.remove();
+      translationDetails = null;
     }
   }
 
@@ -161,10 +187,11 @@
     const isNice = name === 'nice';
     arrangeQuestionMenu(isNice);
     arrangeCueCard(isNice);
+    arrangeTranslation();
     body.classList.toggle('nice-skin',isNice);
     closeContext();
     closeNav();
-    saveSkin(isNice ? 'nice' : 'classic');
+    if (!mobileStudy.matches) saveSkin(isNice ? 'nice' : 'classic');
     lastTopic = '';
     if (isNice) refreshCover();
     else if (typeof render === 'function') render();
@@ -361,5 +388,11 @@
   if (observedTitle) new MutationObserver(requestCoverUpdate).observe(observedTitle,{childList:true,characterData:true,subtree:true});
   if (observedPrompt) new MutationObserver(requestCoverUpdate).observe(observedPrompt,{childList:true,characterData:true,subtree:true});
   applySkin(initialSkin);
+  const syncMobileDetails=()=>{
+    arrangeCueCard(body.classList.contains('nice-skin'));
+    arrangeTranslation();
+  };
+  if (mobileStudy.addEventListener) mobileStudy.addEventListener('change',syncMobileDetails);
+  else if (mobileStudy.addListener) mobileStudy.addListener(syncMobileDetails);
   window.P2NiceSkin = {get:()=>body.classList.contains('nice-skin')?'nice':'classic',set:applySkin,refresh:()=>{lastTopic='';refreshCover();}};
 })();
