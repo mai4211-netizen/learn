@@ -42,6 +42,24 @@
   .p2-page.nice-skin .mobile-study-details{border-color:currentColor;border-radius:0}
 }
 </style>
+<style>
+.p2-page .p2-timer{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:var(--ink,#17241f);white-space:nowrap}
+.p2-page .p2-timer button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border:1px solid var(--line,#dce6df);background:transparent;color:inherit;border-radius:8px;font:inherit;font-size:13px;cursor:pointer;box-sizing:border-box}
+.p2-page .p2-timer .p2-timer-reset{width:34px;padding:0;font-size:19px}
+.p2-page .p2-timer .p2-timer-time{font-variant-numeric:tabular-nums;font-weight:700;min-width:2.8em;text-align:center}
+.p2-page .p2-timer[data-state="running"] .p2-timer-main{border-color:#147d58;color:#147d58}
+.p2-page .p2-timer[data-state="finished"] .p2-timer-main{background:#fff0ef;border-color:#b43a38;color:#a52c2a}
+.p2-page .p2-timer button:focus-visible{outline:2px solid #147d58;outline-offset:2px}
+.p2-page .p2-timer-reset:disabled{opacity:.35;cursor:default}
+.p2-page .p2-timer-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.p2-page.nice-skin .p2-timer button{border-radius:0;border-color:currentColor}
+@media(max-width:850px){
+ .p2-page .answer-tools{gap:8px!important}
+ .p2-page .p2-timer{flex-basis:100%;order:-1}
+ .p2-page .p2-timer button{min-height:44px}
+ .p2-page .p2-timer .p2-timer-reset{width:44px}
+}
+</style>
 </head>
 <body class="p2-page">
 <script>
@@ -111,6 +129,13 @@ try {
             <b id="answerTitle"></b>
           </div>
           <div class="answer-tools">
+            <div class="p2-timer" id="p2Timer" data-state="idle" role="group" aria-label="两分钟口语练习倒计时">
+              <button type="button" class="p2-timer-main" id="p2TimerMain" aria-label="开始两分钟倒计时" title="开始 / 暂停">
+                <span id="p2TimerIcon" aria-hidden="true">▶</span><span class="p2-timer-time" id="p2TimerTime">2:00</span><span id="p2TimerLabel">计时</span>
+              </button>
+              <button type="button" class="p2-timer-reset" id="p2TimerReset" title="重置倒计时" aria-label="重置倒计时" disabled>↻</button>
+              <span class="p2-timer-announcement" id="p2TimerAnnouncement" role="status" aria-live="polite"></span>
+            </div>
             <div class="source-toggle">
               <button class="source-btn on" id="mineBoldSource" type="button">我的加粗</button>
               <button class="source-btn" id="recommendedBoldSource" type="button">推荐加粗</button>
@@ -232,5 +257,65 @@ try {
 <script src="speech-player.js?v=45"></script>
 <script src="sticky-tabs-v43.js?v=46"></script>
 <script src="nice-editorial.js?v=skin-v6-mobile"></script>
+<script>
+(() => {
+  'use strict';
+  const duration=120000;
+  const timer=document.getElementById('p2Timer');
+  const main=document.getElementById('p2TimerMain');
+  const resetBtn=document.getElementById('p2TimerReset');
+  const display=document.getElementById('p2TimerTime');
+  const icon=document.getElementById('p2TimerIcon');
+  const label=document.getElementById('p2TimerLabel');
+  const announcement=document.getElementById('p2TimerAnnouncement');
+  if(!timer||!main||!resetBtn||!display)return;
+  let remaining=duration,deadline=0,interval=null,state='idle',context=null;
+  let question=typeof selectedQ==='undefined'?'':selectedQ;
+  function paint(){
+    const sec=Math.ceil(remaining/1000);
+    display.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    timer.dataset.state=state;
+    icon.textContent=state==='running'?'Ⅱ':state==='finished'?'✓':'▶';
+    label.textContent=state==='running'?'暂停':state==='paused'?'继续':state==='finished'?'时间到':'计时';
+    main.setAttribute('aria-label',state==='running'?'暂停倒计时':state==='paused'?'继续倒计时':state==='finished'?'重新开始两分钟倒计时':'开始两分钟倒计时');
+    resetBtn.disabled=state==='idle';
+  }
+  function stopInterval(){if(interval!==null){clearInterval(interval);interval=null;}}
+  function prepareSound(){
+    try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;if(!context)context=new AudioCtx();if(context.state==='suspended')context.resume().catch(()=>{});}catch(_){}
+  }
+  function chime(){
+    try{if(!context||context.state!=='running')return;const now=context.currentTime;[0,.24].forEach(offset=>{const osc=context.createOscillator(),gain=context.createGain();osc.type='sine';osc.frequency.value=740;gain.gain.setValueAtTime(.0001,now+offset);gain.gain.exponentialRampToValueAtTime(.12,now+offset+.02);gain.gain.exponentialRampToValueAtTime(.0001,now+offset+.18);osc.connect(gain);gain.connect(context.destination);osc.start(now+offset);osc.stop(now+offset+.2);});}catch(_){}
+  }
+  function tick(){
+    if(state!=='running')return;
+    remaining=Math.max(0,deadline-Date.now());
+    if(remaining===0){stopInterval();state='finished';announcement.textContent='两分钟已到';chime();}
+    paint();
+  }
+  function start(){
+    if(state==='finished')remaining=duration;
+    prepareSound();
+    deadline=Date.now()+remaining;state='running';announcement.textContent='';
+    stopInterval();interval=setInterval(tick,200);tick();
+  }
+  function pause(){
+    tick();if(state!=='running')return;
+    stopInterval();state='paused';paint();
+  }
+  function reset(){
+    stopInterval();remaining=duration;deadline=0;state='idle';announcement.textContent='';paint();
+  }
+  main.addEventListener('click',()=>{if(state==='running')pause();else start();});
+  resetBtn.addEventListener('click',reset);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
+  const prompt=document.getElementById('prompt');
+  if(prompt)new MutationObserver(()=>{
+    const next=typeof selectedQ==='undefined'?'':selectedQ;
+    if(next!==question){question=next;reset();}
+  }).observe(prompt,{childList:true,subtree:true,characterData:true});
+  paint();
+})();
+</script>
 </body>
 </html>
