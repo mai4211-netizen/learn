@@ -90,9 +90,23 @@
 }
 </style>
 <style>
-#p2ReviewOpen{display:inline-flex!important;align-items:center;justify-content:center;background:#147d58;color:white;border:0;font-weight:600;min-height:40px;margin:0;white-space:nowrap}
-@media(max-width:850px){#p2ReviewOpen{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:150;box-shadow:0 2px 10px #0002}}
-body.p2-page.nice-skin .p2-module-header:has(#p2ReviewOpen){display:flex!important;}
+.p2-page .p2-review-timer-row{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0}
+.p2-page #p2ReviewOpen{display:inline-flex;align-items:center;justify-content:center;background:#147d58;color:#fff;border:1px solid #147d58;font-size:13px;font-weight:600;min-height:34px;margin:0;padding:6px 10px;white-space:nowrap;box-sizing:border-box}
+.p2-page .p2-review-timer-row .p2-timer{flex:0 0 auto;order:0}
+.p2-page.nice-skin #p2ReviewOpen{border-radius:0}
+#p2ReviewDialog [hidden]{display:none!important}
+#p2ReviewDialog #p2ReviewQuestionToggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;padding:0;min-height:36px;font:inherit;font-weight:700}
+#p2ReviewDialog #p2ReviewQuestionToggle::after{content:"⌄";flex:none;font-size:20px;color:#147d58}
+#p2ReviewDialog #p2ReviewQuestionToggle[aria-expanded=true]::after{content:"⌃"}
+#p2ReviewDialog .review-picker{margin-top:12px}
+#p2ReviewDialog .review-picker-category{font-size:12px;font-weight:700;color:#52635a;margin:14px 0 6px}
+#p2ReviewDialog .review-picker-group{font-size:13px;font-weight:600;margin:9px 0 4px}
+#p2ReviewDialog .review-picker-item{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:8px 10px;margin:2px 0;overflow-wrap:anywhere}
+#p2ReviewDialog .review-picker-item[aria-current=true]{background:#dceee3;color:#147d58;font-weight:700}
+@media(max-width:850px){
+ .p2-page .p2-review-timer-row{flex-basis:100%;order:-1}
+ .p2-page #p2ReviewOpen{min-height:44px}
+}
 </style>
 </head>
 <body class="p2-page">
@@ -141,7 +155,7 @@ try {
 
   <main class="main">
     <header class="p2-module-header">
-      <div class="headingline"><h1>Part 2 <span>题库</span></h1><button type="button" id="p2ReviewOpen" aria-pressed="false">复习模式</button></div>
+      <div class="headingline"><h1>Part 2 <span>题库</span></h1></div>
     </header>
     <article class="card" id="card">
       
@@ -164,12 +178,15 @@ try {
             <b id="answerTitle"></b>
           </div>
           <div class="answer-tools">
+            <div class="p2-review-timer-row">
+              <button type="button" id="p2ReviewOpen" aria-haspopup="dialog" aria-controls="p2ReviewDialog">卡片复习</button>
             <div class="p2-timer" id="p2Timer" data-state="idle" role="group" aria-label="两分钟口语练习倒计时">
               <button type="button" class="p2-timer-main" id="p2TimerMain" aria-label="开始两分钟倒计时" title="开始 / 暂停">
                 <span id="p2TimerIcon" aria-hidden="true">▶</span><span class="p2-timer-time" id="p2TimerTime">2:00</span><span id="p2TimerLabel">计时</span>
               </button>
               <button type="button" class="p2-timer-reset" id="p2TimerReset" title="重置倒计时" aria-label="重置倒计时" disabled>↻</button>
               <span class="p2-timer-announcement" id="p2TimerAnnouncement" role="status" aria-live="polite"></span>
+            </div>
             </div>
             <div class="source-toggle">
               <button class="source-btn on" id="mineBoldSource" type="button">我的加粗</button>
@@ -353,18 +370,36 @@ try {
 })();
 </script>
 <dialog id="p2ReviewDialog" aria-labelledby="p2ReviewHeading">
- <div class="review-bar"><strong id="p2ReviewHeading">复习模式</strong><button type="button" id="p2ReviewClose">退出</button></div>
- <h2 id="p2ReviewQuestion"></h2>
+ <div class="review-bar"><strong id="p2ReviewHeading">卡片复习</strong><button type="button" id="p2ReviewClose">退出</button></div>
+ <h2><button type="button" id="p2ReviewQuestionToggle" aria-expanded="false" aria-controls="p2ReviewPicker"><span id="p2ReviewQuestion"></span></button></h2>
  <p class="review-question-en" id="p2ReviewEnglish"></p>
  <div class="review-chain" id="p2ReviewChain"></div>
- <nav class="review-pager" aria-label="同分类切题"><button type="button" id="p2ReviewPrev">← 上一题</button><span class="review-meta" id="p2ReviewProgress" aria-live="polite"></span><button type="button" id="p2ReviewNext">下一题 →</button></nav>
+ <nav class="review-pager" aria-label="全部题目顺序切换"><button type="button" id="p2ReviewPrev">← 上一题</button><span class="review-meta" id="p2ReviewProgress" aria-live="polite"></span><button type="button" id="p2ReviewNext">下一题 →</button></nav>
+ <nav id="p2ReviewPicker" class="review-picker" aria-label="选择题目" hidden></nav>
 </dialog>
 <script>
 (()=>{
   const dialog=document.getElementById('p2ReviewDialog');
   const open=document.getElementById('p2ReviewOpen');
   const prev=document.getElementById('p2ReviewPrev'),next=document.getElementById('p2ReviewNext');
-  let items=[],position=0;
+  const picker=document.getElementById('p2ReviewPicker'),titleButton=document.getElementById('p2ReviewQuestionToggle');
+  const cardParts=[document.getElementById('p2ReviewEnglish'),document.getElementById('p2ReviewChain'),dialog.querySelector('.review-pager')];
+  let items=[],position=0,pickerOpen=false;
+  function setPicker(value){
+    pickerOpen=value;picker.hidden=!value;titleButton.setAttribute('aria-expanded',String(value));
+    cardParts.forEach(el=>el.hidden=value);
+    if(value){
+      picker.replaceChildren();
+      let lastCategory=null,lastGroup=null;
+      items.forEach(({g,t},index)=>{
+        if(g.category!==lastCategory){const heading=document.createElement('div');heading.className='review-picker-category';heading.textContent=g.category;picker.append(heading);lastCategory=g.category;lastGroup=null;}
+        if(g.id!==lastGroup){const heading=document.createElement('div');heading.className='review-picker-group';heading.textContent=g.title;picker.append(heading);lastGroup=g.id;}
+        const button=document.createElement('button');button.type='button';button.className='review-picker-item';button.textContent=t.q+' · '+t.zh;button.setAttribute('aria-current',String(index===position));
+        button.onclick=()=>{select(index);titleButton.focus({preventScroll:true});};picker.append(button);
+      });
+      picker.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+    }else dialog.scrollTop=0;
+  }
   function paint(){
     const {g,t}=items[position];
     document.getElementById('p2ReviewQuestion').textContent=t.q+' · '+t.zh;
@@ -375,24 +410,27 @@ try {
     if(lang)lang.onclick=()=>{document.querySelector('#chain .story-lang')?.click();paint();chain.querySelector('.story-lang')?.focus({preventScroll:true});};
     document.getElementById('p2ReviewProgress').textContent=g.category+' · '+(position+1)+' / '+items.length;
     prev.disabled=position===0;next.disabled=position===items.length-1;
+    for(const [button,step] of [[prev,-1],[next,1]]){const target=items[position+step];const label=step<0?(target&&target.g.id===g.id?'上一题':'上一组'):(target&&target.g.id===g.id?'下一题':'下一组');button.textContent=step<0?'← '+label:label+' →';button.title=target?label+'：'+target.t.zh:step<0?'已是第一题':'已是最后一题';}
   }
-  function move(step){
-    const target=position+step;
+  function select(target){
     if(target<0||target>=items.length)return;
     position=target;
     selectedGroup=items[position].g.id;selectedQ=items[position].t.q;
-    save();render();paint();dialog.scrollTop=0;
+    save();render();paint();setPicker(false);dialog.scrollTop=0;
   }
+  function move(step){select(position+step);}
+  titleButton.onclick=()=>setPicker(!pickerOpen);
+  dialog.addEventListener('cancel',event=>{if(pickerOpen){event.preventDefault();setPicker(false);}});
   open.addEventListener('click',()=>{
     const current=group();
     if(!current)return;
-    items=GROUPS.filter(g=>g.category===current.category).flatMap(g=>g.topics.map(t=>({g,t})));
+    items=pagerOrder();
     position=items.findIndex(x=>x.g.id===selectedGroup&&x.t.q===selectedQ);
     if(position<0)return;
     const audio=document.getElementById('speechAudio');
     if(audio&&!audio.paused)audio.pause();
     document.getElementById('p2TimerReset')?.click();
-    paint();dialog.showModal();dialog.scrollTop=0;
+    paint();setPicker(false);dialog.showModal();dialog.scrollTop=0;
   });
   document.getElementById('p2ReviewClose').onclick=()=>dialog.close();
   prev.onclick=()=>move(-1);next.onclick=()=>move(1);
