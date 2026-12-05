@@ -70,6 +70,33 @@ const essayNav=document.createElement('div');essayNav.className='essay-subtabs';
 essayNav.setAttribute('role','tablist');essayNav.setAttribute('aria-label','大作文内容分类');
 essayNav.innerHTML='<button type="button" role="tab" data-essay-sub="patterns" aria-selected="true">句型</button><button type="button" role="tab" data-essay-sub="templates" aria-selected="false">作文模板</button>';
 nav.insertAdjacentElement('afterend',essayNav);
+// Display all 25 numbered Task 2 patterns as one continuous list.
+function mergeEssayPatterns(){
+ const essay=document.getElementById('essay');
+ const grid=essay?.querySelector(':scope > .grid');
+ if(!grid)return;
+ const groups=[...grid.querySelectorAll('.card')].filter(card=>card.querySelector(':scope > .section-label')?.textContent.trim().startsWith('句型'));
+ if(groups.length<2)return;
+ const patterns=groups.flatMap(card=>[...card.querySelectorAll(':scope > .pattern')]);
+ const number=p=>Number(p.querySelector(':scope > .use')?.textContent.trim().match(/^(\d+)\s*·/)?.[1]);
+ const ordered=patterns.slice().sort((a,b)=>number(a)-number(b));
+ if(ordered.length!==25||ordered.some((p,i)=>number(p)!==i+1))return;
+ const first=groups[0];
+ first.classList.add('essay-pattern-list');
+ first.querySelector(':scope > .section-label').textContent='句型 1–25';
+ ordered.forEach(p=>first.appendChild(p));
+ groups.slice(1).forEach(card=>card.remove());
+}
+mergeEssayPatterns();
+css.textContent += '\n'+[
+ '#essay .grid:has(.essay-pattern-list:not([hidden])){grid-template-columns:minmax(0,1fr);max-width:920px;margin-inline:auto}',
+ '#essay .essay-pattern-list{background:transparent;box-shadow:none;border:0;border-radius:0;padding:12px clamp(8px,2vw,24px) 24px;margin:0}',
+ '#essay .essay-pattern-list .pattern{padding:16px 0;border-top:1px solid var(--line)}',
+ '#essay .essay-pattern-list .section-label{margin-bottom:14px}',
+ '#essay .essay-pattern-list .pattern .use{overflow-wrap:anywhere}',
+ '#essay .essay-pattern-list .sentence,#essay .essay-pattern-list .mini{overflow-wrap:anywhere}',
+ '@media(max-width:620px){#essay .essay-pattern-list{padding-inline:8px}#essay .essay-pattern-list .pattern{padding-block:15px}}'
+].join('\n');
 function updateEssayList(){
  const essay=document.getElementById('essay');if(!essay)return;
  const grid=essay.querySelector(':scope > .grid');if(!grid)return;
