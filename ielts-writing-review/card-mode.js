@@ -89,13 +89,14 @@ function mergeEssayPatterns(){
 }
 mergeEssayPatterns();
 css.textContent += '\n'+[
- '#essay .grid:has(.essay-pattern-list:not([hidden])){grid-template-columns:minmax(0,1fr);max-width:920px;margin-inline:auto}',
- '#essay .essay-pattern-list{background:transparent;box-shadow:none;border:0;border-radius:0;padding:12px clamp(8px,2vw,24px) 24px;margin:0}',
+ '#essay:has(.essay-pattern-list:not([hidden])){max-width:960px;margin-inline:auto;padding-inline:clamp(24px,4vw,40px)}',
+ '#essay .grid:has(.essay-pattern-list:not([hidden])){grid-template-columns:minmax(0,1fr);margin-inline:auto}',
+ '#essay .essay-pattern-list{background:transparent;box-shadow:none;border:0;border-radius:0;padding:12px 0 24px;margin:0}',
  '#essay .essay-pattern-list .pattern{padding:16px 0;border-top:1px solid var(--line)}',
  '#essay .essay-pattern-list .section-label{margin-bottom:14px}',
  '#essay .essay-pattern-list .pattern .use{overflow-wrap:anywhere}',
  '#essay .essay-pattern-list .sentence,#essay .essay-pattern-list .mini{overflow-wrap:anywhere}',
- '@media(max-width:620px){#essay .essay-pattern-list{padding-inline:8px}#essay .essay-pattern-list .pattern{padding-block:15px}}'
+ '@media(max-width:620px){#essay .essay-pattern-list .pattern{padding-block:15px}}'
 ].join('\n');
 function updateEssayList(){
  const essay=document.getElementById('essay');if(!essay)return;
