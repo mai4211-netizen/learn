@@ -60,6 +60,35 @@
  .p2-page .p2-timer .p2-timer-reset{width:44px}
 }
 </style>
+<style>
+#p2ReviewOpen{font:inherit;font-size:13px;padding:8px 12px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer;margin:0 0 10px}
+#p2ReviewDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(100%,680px);max-width:100%;max-height:100%;height:fit-content;border:0;border-radius:14px;padding:20px;background:#f7f5f1;color:#17241f;overflow:auto;overscroll-behavior:contain;font:15px/1.5 system-ui,sans-serif}
+#p2ReviewDialog::backdrop{background:#17241f99}
+#p2ReviewDialog *{box-sizing:border-box}
+#p2ReviewDialog .review-bar,#p2ReviewDialog .review-pager{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#p2ReviewDialog button{font:inherit;color:inherit;background:transparent;border:1px solid #a5b4ab;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+#p2ReviewDialog button:disabled{opacity:.35;cursor:default}
+#p2ReviewDialog .review-meta{font-size:12px;color:#52635a}
+#p2ReviewDialog h2{font-size:19px;line-height:1.35;margin:14px 0 4px;overflow-wrap:anywhere}
+#p2ReviewDialog .review-question-en{margin:0 0 16px;overflow-wrap:anywhere}
+#p2ReviewDialog .review-chain{padding:12px;background:#fff;border:1px solid #dce6df;border-radius:10px}
+#p2ReviewDialog .review-pager{margin-top:16px}
+#p2ReviewDialog .story-lang{font-size:12px;min-height:32px;padding:4px 9px}
+#p2ReviewDialog .story-step{min-width:0}
+#p2ReviewDialog .story-node{overflow-wrap:anywhere}
+@media(max-width:850px){
+ #p2ReviewDialog{width:100%;height:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ #p2ReviewDialog h2{font-size:17px;margin:12px 0 3px}
+ #p2ReviewDialog .review-question-en{font-size:14px;margin-bottom:12px}
+ #p2ReviewDialog .review-chain{padding:10px}
+ #p2ReviewDialog .story-path{gap:8px}
+ #p2ReviewDialog .story-step{grid-template-columns:minmax(78px,105px) minmax(0,1fr);gap:8px}
+ #p2ReviewDialog .story-node strong{font-size:11px}
+ #p2ReviewDialog .story-detail{font-size:13px}
+ #p2ReviewDialog .review-pager{margin-top:12px}
+ #p2ReviewDialog .review-pager button{min-height:44px;padding:8px 10px}
+}
+</style>
 </head>
 <body class="p2-page">
 <script>
@@ -110,6 +139,7 @@ try {
       <div class="headingline"><h1>Part 2 <span>题库</span></h1></div>
     </header>
     <article class="card" id="card">
+      <button type="button" id="p2ReviewOpen">复习模式</button>
       <header class="head">
         <div class="kicker"><span id="index"></span><span class="category" id="category"></span></div>
         <h2 id="title"></h2>
@@ -315,6 +345,52 @@ try {
     if(next!==question){question=next;reset();}
   }).observe(prompt,{childList:true,subtree:true,characterData:true});
   paint();
+})();
+</script>
+<dialog id="p2ReviewDialog" aria-labelledby="p2ReviewHeading">
+ <div class="review-bar"><strong id="p2ReviewHeading">复习模式</strong><button type="button" id="p2ReviewClose">退出</button></div>
+ <h2 id="p2ReviewQuestion"></h2>
+ <p class="review-question-en" id="p2ReviewEnglish"></p>
+ <div class="review-chain" id="p2ReviewChain"></div>
+ <nav class="review-pager" aria-label="同分类切题"><button type="button" id="p2ReviewPrev">← 上一题</button><span class="review-meta" id="p2ReviewProgress" aria-live="polite"></span><button type="button" id="p2ReviewNext">下一题 →</button></nav>
+</dialog>
+<script>
+(()=>{
+  const dialog=document.getElementById('p2ReviewDialog');
+  const open=document.getElementById('p2ReviewOpen');
+  const prev=document.getElementById('p2ReviewPrev'),next=document.getElementById('p2ReviewNext');
+  let items=[],position=0;
+  function paint(){
+    const {g,t}=items[position];
+    document.getElementById('p2ReviewQuestion').textContent=t.q+' · '+t.zh;
+    document.getElementById('p2ReviewEnglish').textContent=t.en;
+    const chain=document.getElementById('p2ReviewChain');
+    chain.innerHTML=document.getElementById('chain').innerHTML;
+    const lang=chain.querySelector('.story-lang');
+    if(lang)lang.onclick=()=>{document.querySelector('#chain .story-lang')?.click();paint();chain.querySelector('.story-lang')?.focus({preventScroll:true});};
+    document.getElementById('p2ReviewProgress').textContent=g.category+' · '+(position+1)+' / '+items.length;
+    prev.disabled=position===0;next.disabled=position===items.length-1;
+  }
+  function move(step){
+    const target=position+step;
+    if(target<0||target>=items.length)return;
+    position=target;
+    selectedGroup=items[position].g.id;selectedQ=items[position].t.q;
+    save();render();paint();dialog.scrollTop=0;
+  }
+  open.addEventListener('click',()=>{
+    const current=group();
+    if(!current)return;
+    items=GROUPS.filter(g=>g.category===current.category).flatMap(g=>g.topics.map(t=>({g,t})));
+    position=items.findIndex(x=>x.g.id===selectedGroup&&x.t.q===selectedQ);
+    if(position<0)return;
+    const audio=document.getElementById('speechAudio');
+    if(audio&&!audio.paused)audio.pause();
+    document.getElementById('p2TimerReset')?.click();
+    paint();dialog.showModal();dialog.scrollTop=0;
+  });
+  document.getElementById('p2ReviewClose').onclick=()=>dialog.close();
+  prev.onclick=()=>move(-1);next.onclick=()=>move(1);
 })();
 </script>
 </body>
