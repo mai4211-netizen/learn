@@ -89,6 +89,11 @@
  #p2ReviewDialog .review-pager button{min-height:44px;padding:8px 10px}
 }
 </style>
+<style>
+#p2ReviewOpen{display:inline-flex!important;align-items:center;justify-content:center;background:#147d58;color:white;border:0;font-weight:600;min-height:40px;margin:0;white-space:nowrap}
+@media(max-width:850px){#p2ReviewOpen{position:fixed;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:150;box-shadow:0 2px 10px #0002}}
+body.p2-page.nice-skin .p2-module-header:has(#p2ReviewOpen){display:flex!important;}
+</style>
 </head>
 <body class="p2-page">
 <script>
@@ -136,10 +141,10 @@ try {
 
   <main class="main">
     <header class="p2-module-header">
-      <div class="headingline"><h1>Part 2 <span>题库</span></h1></div>
+      <div class="headingline"><h1>Part 2 <span>题库</span></h1><button type="button" id="p2ReviewOpen" aria-pressed="false">复习模式</button></div>
     </header>
     <article class="card" id="card">
-      <button type="button" id="p2ReviewOpen">复习模式</button>
+      
       <header class="head">
         <div class="kicker"><span id="index"></span><span class="category" id="category"></span></div>
         <h2 id="title"></h2>
